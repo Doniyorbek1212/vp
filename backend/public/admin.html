@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisVPN — Admin Panel</title>
+  <style>
+    :root {
+      --bg: #090D16; --surface: #111827; --border: #243047;
+      --primary: #00E5A3; --cyan: #22D3EE; --danger: #EF4444; --gold: #FBBF24;
+      --text: #F8FAFC; --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; }
+    .badge { background: rgba(0,229,163,0.14); color: var(--primary); border: 1px solid rgba(0,229,163,0.4); padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 18px; }
+    .stat-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--primary); }
+    h2 { margin: 0 0 14px; font-size: 17px; }
+    input, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 12px; font-size: 14px; width: 100%; }
+    button { background: var(--primary); color: #042016; border: none; padding: 10px 16px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 13px; }
+    button.secondary { background: #1E293B; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239,68,68,0.16); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    pre { background: var(--bg); border: 1px solid var(--border); padding: 12px; border-radius: 12px; overflow-x: auto; font-size: 12px; color: var(--cyan); }
+    .login-box { max-width: 380px; margin: 90px auto; }
+    .hidden { display: none; }
+    .pill-pro { background: var(--gold); color: #1F1600; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+    .pill-free { background: rgba(34,211,238,0.16); color: var(--cyan); padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="wrap login-box">
+    <div class="card">
+      <div class="brand" style="margin-bottom:16px">🛡️ AegisVPN Admin</div>
+      <p style="color:var(--muted);font-size:13px;margin-top:0">Server va WireGuard boshqaruv paneliga kirish</p>
+      <input id="pwd" type="password" placeholder="Admin parol" style="margin-bottom:12px" />
+      <button onclick="login()" style="width:100%">Kirish</button>
+      <p id="loginErr" style="color:var(--danger);font-size:12px;margin-top:10px"></p>
+    </div>
+  </div>
+
+  <div id="appView" class="wrap hidden">
+    <div class="header">
+      <div class="brand">🛡️ AegisVPN <span class="badge">LIVE WIREGUARD</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="secondary" onclick="loadOverview()">🔄 Yangilash</button>
+        <button class="danger" onclick="logout()">Chiqish</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="stat-label">WireGuard Endpoint</div><div class="stat-val" id="stEndpoint" style="font-size:18px">—</div></div>
+      <div class="card"><div class="stat-label">Serverlar / Davlatlar</div><div class="stat-val" id="stServers">0</div></div>
+      <div class="card"><div class="stat-label">Ulangan qurilmalar (Peers)</div><div class="stat-val" id="stPeers">0</div></div>
+      <div class="card"><div class="stat-label">Faol Pro kalitlar</div><div class="stat-val" id="stKeys">0</div></div>
+    </div>
+
+    <div class="card">
+      <h2>🌍 Yangi davlat / WireGuard server qo'shish</h2>
+      <div class="form-grid">
+        <input id="sCountry" placeholder="Davlat (masalan: France)" />
+        <input id="sCity" placeholder="Shahar (masalan: Paris)" />
+        <input id="sCode" placeholder="Kod (FR, DE, US)" />
+        <input id="sFlag" placeholder="Bayroq (🇫🇷)" />
+        <select id="sRegion">
+          <option value="europe">Yevropa (europe)</option>
+          <option value="americas">Amerika (americas)</option>
+          <option value="asia">Osiyo (asia)</option>
+        </select>
+        <input id="sEndpoint" placeholder="Endpoint IP:51820 (bo'sh = asosiy)" />
+        <select id="sPro">
+          <option value="false">Bepul (FREE)</option>
+          <option value="true">Pro (PRO)</option>
+        </select>
+      </div>
+      <button onclick="addServer()">➕ Server qo'shish</button>
+    </div>
+
+    <div class="card">
+      <h2>📡 Serverlar ro'yxati</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Davlat</th><th>Shahar</th><th>Endpoint</th><th>Tarif</th><th>Holat</th><th>Amal</th></tr></thead>
+          <tbody id="serversBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🔑 Pro aktivatsiya kalitlari</h2>
+        <button onclick="createKey()">➕ Yangi Pro kalit yaratish (30 kun)</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Kalit</th><th>Muddat</th><th>Holat</th></tr></thead>
+          <tbody id="keysBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📱 Ro'yxatdan o'tgan WireGuard qurilmalar (Peers)</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Device ID</th><th>Tunnel IP</th><th>Public Key</th><th>Amal</th></tr></thead>
+          <tbody id="peersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚡ Jonli WireGuard holati (`wg show`)</h2>
+      <pre id="wgStatus">Yuklanmoqda...</pre>
+    </div>
+  </div>
+
+  <script>
+    // Every value from the API (deviceId comes from anonymous clients) must go through esc() before innerHTML.
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // JS string literal safe inside a double-quoted onclick attribute.
+    const jsArg = (v) => esc(JSON.stringify(String(v ?? '')));
+
+    let token = localStorage.getItem('aegis_admin_token') || '';
+    if (token) { showApp(); loadOverview(); }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+    }
+
+    function logout() {
+      localStorage.removeItem('aegis_admin_token');
+      location.reload();
+    }
+
+    async function login() {
+      const password = document.getElementById('pwd').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById('loginErr').textContent = 'Parol noto‘g‘ri!';
+        return;
+      }
+      token = data.token;
+      localStorage.setItem('aegis_admin_token', token);
+      showApp();
+      loadOverview();
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...(opts.headers || {}) }
+      });
+      if (res.status === 401) { logout(); return null; }
+      return res.json();
+    }
+
+    async function loadOverview() {
+      const data = await api('/api/admin/overview');
+      if (!data || !data.ok) return;
+      document.getElementById('stEndpoint').textContent = data.endpoint;
+      document.getElementById('stServers').textContent = data.servers.length;
+      document.getElementById('stPeers').textContent = data.peers.length;
+      document.getElementById('stKeys').textContent = data.proKeys.filter(k => !k.used).length;
+      document.getElementById('wgStatus').textContent = data.wgStatus || '—';
+
+      document.getElementById('serversBody').innerHTML = data.servers.map(s => `
+        <tr>
+          <td>${esc(s.flag)} ${esc(s.country)}</td>
+          <td>${esc(s.city)}</td>
+          <td><code>${esc(s.endpoint)}</code></td>
+          <td>${s.isPro ? '<span class="pill-pro">PRO</span>' : '<span class="pill-free">FREE</span>'}</td>
+          <td>${s.enabled !== false ? '✅ Faol' : '⛔ O‘chiq'}</td>
+          <td>
+            <button class="secondary" onclick="toggleServer(${jsArg(s.id)})">Yoq/O‘ch</button>
+            <button class="danger" onclick="delServer(${jsArg(s.id)})">O‘chirish</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('keysBody').innerHTML = data.proKeys.map(k => `
+        <tr>
+          <td><code style="color:var(--gold);font-weight:700">${esc(k.key)}</code></td>
+          <td>${esc(k.days)} kun</td>
+          <td>${k.used ? 'Ishlatilgan' : '✅ Bo‘sh'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('peersBody').innerHTML = data.peers.map(p => `
+        <tr>
+          <td>${esc(p.deviceId)}</td>
+          <td><code>${esc(p.ip)}</code></td>
+          <td><code>${esc(String(p.publicKey).slice(0, 20))}...</code></td>
+          <td><button class="danger" onclick="delPeer(${jsArg(p.id)})">Uzish</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function addServer() {
+      const payload = {
+        country: document.getElementById('sCountry').value,
+        city: document.getElementById('sCity').value,
+        countryCode: document.getElementById('sCode').value,
+        flag: document.getElementById('sFlag').value || '🌍',
+        region: document.getElementById('sRegion').value,
+        endpoint: document.getElementById('sEndpoint').value,
+        isPro: document.getElementById('sPro').value === 'true'
+      };
+      const res = await api('/api/admin/servers', { method: 'POST', body: JSON.stringify(payload) });
+      if (res && !res.ok) alert(res.error || 'Xatolik');
+      loadOverview();
+    }
+
+    async function toggleServer(id) {
+      await api('/api/admin/servers/' + encodeURIComponent(id) + '/toggle', { method: 'PATCH' });
+      loadOverview();
+    }
+
+    async function delServer(id) {
+      await api('/api/admin/servers/' + encodeURIComponent(id), { method: 'DELETE' });
+      loadOverview();
+    }
+
+    async function createKey() {
+      await api('/api/admin/keys', { method: 'POST', body: JSON.stringify({ days: 30 }) });
+      loadOverview();
+    }
+
+    async function delPeer(id) {
+      await api('/api/admin/peers/' + encodeURIComponent(id), { method: 'DELETE' });
+      loadOverview();
+    }
+  </script>
+</body>
+</html>

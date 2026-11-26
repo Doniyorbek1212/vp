@@ -1,0 +1,2 @@
+# Shell scripts run on the macOS build machine; CRLF would break /bin/sh.
+*.sh text eol=lf
