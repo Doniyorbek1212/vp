@@ -50,6 +50,11 @@ android {
             signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else null
         }
     }
+
+    // lintVitalAnalyzeRelease crashes inside LintDriver (detector error, not a code issue).
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 // Fail fast instead of producing an unsigned/debug-signed release.
